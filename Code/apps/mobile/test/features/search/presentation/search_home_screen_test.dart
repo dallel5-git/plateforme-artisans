@@ -3,10 +3,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:sanaya/app/theme.dart';
 import 'package:sanaya/core/api/generated/api.dart';
 import 'package:sanaya/core/i18n/translations.g.dart';
 import 'package:sanaya/features/search/application/catalog_providers.dart';
+import 'package:sanaya/features/search/data/search_filters.dart';
 import 'package:sanaya/features/search/presentation/search_home_screen.dart';
 import 'package:sanaya/features/search/presentation/widgets/category_grid_skeleton.dart';
 
@@ -137,6 +139,117 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text(_t.search.locationPlaceholder), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'MOB-015 — soumettre un synonyme de catégorie navigue avec categorySlug '
+    '// régression #MOB-015',
+    (tester) async {
+      SearchFilters? pushedFilters;
+      final router = GoRouter(
+        initialLocation: '/client',
+        routes: [
+          GoRoute(
+            path: '/client',
+            builder: (_, _) => const SearchHomeScreen(),
+            routes: [
+              GoRoute(
+                path: 'results',
+                name: 'client-results',
+                builder: (_, state) {
+                  pushedFilters = state.extra as SearchFilters?;
+                  return Text('results:${pushedFilters?.categorySlug}');
+                },
+              ),
+            ],
+          ),
+        ],
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            categoriesProvider.overrideWith(
+              (ref) async => [_category('plomberie')],
+            ),
+            governoratesProvider.overrideWith((ref) async => const []),
+            selectedGovernorateIdProvider.overrideWith((ref) => 'monastir'),
+          ],
+          child: MaterialApp.router(
+            routerConfig: router,
+            theme: buildTheme(
+              brightness: Brightness.light,
+              locale: const Locale('fr'),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextField), 'Plombier');
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await tester.pumpAndSettle();
+
+      expect(pushedFilters, isNotNull);
+      expect(pushedFilters!.governorateId, 'monastir');
+      expect(pushedFilters!.categorySlug, 'plomberie');
+      expect(pushedFilters!.query, isNull);
+    },
+  );
+
+  testWidgets(
+    'MOB-015 — soumettre un texte libre sans catégorie correspondante '
+    'transmet query dans SearchFilters // régression #MOB-015',
+    (tester) async {
+      SearchFilters? pushedFilters;
+      final router = GoRouter(
+        initialLocation: '/client',
+        routes: [
+          GoRoute(
+            path: '/client',
+            builder: (_, _) => const SearchHomeScreen(),
+            routes: [
+              GoRoute(
+                path: 'results',
+                name: 'client-results',
+                builder: (_, state) {
+                  pushedFilters = state.extra as SearchFilters?;
+                  return Text('results:${pushedFilters?.query}');
+                },
+              ),
+            ],
+          ),
+        ],
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            categoriesProvider.overrideWith(
+              (ref) async => [_category('plomberie')],
+            ),
+            governoratesProvider.overrideWith((ref) async => const []),
+          ],
+          child: MaterialApp.router(
+            routerConfig: router,
+            theme: buildTheme(
+              brightness: Brightness.light,
+              locale: const Locale('fr'),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextField), '  Sami Élec  ');
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await tester.pumpAndSettle();
+
+      expect(pushedFilters, isNotNull);
+      expect(pushedFilters!.governorateId, 'sousse');
+      expect(pushedFilters!.categorySlug, isNull);
+      expect(pushedFilters!.query, 'Sami Élec');
     },
   );
 }
