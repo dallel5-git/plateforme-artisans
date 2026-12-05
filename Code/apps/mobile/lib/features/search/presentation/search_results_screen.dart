@@ -74,9 +74,7 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
   void _resetFilters() {
     setState(() {
       _currentFilters = SearchFilters(
-        governorateId: widget.initialFilters.governorateId,
-        categorySlug: widget.initialFilters.categorySlug,
-        query: widget.initialFilters.query,
+        governorateId: _currentFilters.governorateId,
       );
     });
   }

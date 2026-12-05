@@ -123,5 +123,47 @@ void main() {
         );
       },
     );
+
+    test(
+      'MOB-017 — relaie le mot-clé query nettoyé vers v1ProvidersSearchGet '
+      'et ignore les chaînes blanches // régression #MOB-017',
+      () async {
+        when(
+          () => api.v1ProvidersSearchGet(
+            governorate: any(named: 'governorate'),
+            extra: any(named: 'extra'),
+          ),
+        ).thenAnswer(
+          (_) async => _okResponse(
+            '/v1/providers/search',
+            V1ProvidersSearchGet200Response((b) => b..nextCursor = ''),
+          ),
+        );
+
+        await repository.search(
+          const SearchFilters(
+            governorateId: 'sousse',
+            query: '  Sami Élec  ',
+          ),
+        );
+
+        verify(
+          () => api.v1ProvidersSearchGet(
+            governorate: 'sousse',
+            extra: const <String, dynamic>{'query': 'Sami Élec'},
+          ),
+        ).called(1);
+
+        await repository.search(
+          const SearchFilters(governorateId: 'sousse', query: '   '),
+        );
+
+        verify(
+          () => api.v1ProvidersSearchGet(
+            governorate: 'sousse',
+          ),
+        ).called(1);
+      },
+    );
   });
 }

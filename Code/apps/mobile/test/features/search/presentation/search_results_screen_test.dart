@@ -316,4 +316,50 @@ void main() {
       expect(find.text('Chauffe-eau'), findsOneWidget);
     },
   );
+
+  testWidgets(
+    'MOB-017 — résultat vide sur requête texte permet de réinitialiser la '
+    'recherche en un clic // régression #MOB-017',
+    (tester) async {
+      when(
+        () => repository.search(
+          const SearchFilters(governorateId: 'sousse', query: 'introuvable'),
+        ),
+      ).thenAnswer((_) async => _page([]));
+      when(
+        () => repository.search(const SearchFilters(governorateId: 'sousse')),
+      ).thenAnswer((_) async => _page(['p1']));
+      when(() => cache.readFirstPage(any())).thenAnswer((_) async => null);
+
+      await tester.pumpWidget(
+        _wrap(
+          const SearchResultsScreen(
+            initialFilters: SearchFilters(
+              governorateId: 'sousse',
+              query: 'introuvable',
+            ),
+          ),
+          overrides: [
+            searchRepositoryProvider.overrideWithValue(repository),
+            searchResultsCacheProvider.overrideWithValue(cache),
+            connectivityServiceProvider.overrideWithValue(connectivity),
+            categoriesProvider.overrideWith((ref) async => const []),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(EmptyState), findsOneWidget);
+      expect(find.text('introuvable'), findsOneWidget);
+
+      await tester.tap(find.text('Réinitialiser les filtres'));
+      await tester.pumpAndSettle();
+
+      verify(
+        () => repository.search(const SearchFilters(governorateId: 'sousse')),
+      ).called(1);
+      expect(find.byType(ProviderCard), findsOneWidget);
+      expect(find.text('Artisan p1'), findsOneWidget);
+    },
+  );
 }
