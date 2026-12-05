@@ -5,13 +5,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:sanaya/app/client_shell_screen.dart';
 import 'package:sanaya/app/theme.dart';
 import 'package:sanaya/core/api/generated/api.dart';
 import 'package:sanaya/core/connectivity/connectivity_provider.dart';
 import 'package:sanaya/core/connectivity/connectivity_service.dart';
 import 'package:sanaya/core/widgets/app_filter_chip.dart';
+import 'package:sanaya/core/widgets/connectivity_banner.dart';
 import 'package:sanaya/core/widgets/empty_state.dart';
 import 'package:sanaya/core/widgets/error_state.dart';
+import 'package:sanaya/core/widgets/offline_banner.dart';
 import 'package:sanaya/core/widgets/provider_card.dart';
 import 'package:sanaya/features/search/application/catalog_providers.dart';
 import 'package:sanaya/features/search/application/search_providers.dart';
@@ -314,6 +317,55 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Chauffe-eau'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'MOB-013 — SearchResultsScreen n’affiche pas de ConnectivityBanner en '
+    'doublon hors-ligne (seul ClientShellScreen le porte) '
+    '// régression #MOB-013',
+    (tester) async {
+      when(() => connectivity.isOnline).thenReturn(ValueNotifier(false));
+      when(() => repository.search(any())).thenAnswer(
+        (_) async => _page(['p1']),
+      );
+
+      final shellRouter = GoRouter(
+        initialLocation: '/client/results',
+        routes: [
+          StatefulShellRoute.indexedStack(
+            builder: (_, _, navigationShell) =>
+                ClientShellScreen(navigationShell: navigationShell),
+            branches: [
+              StatefulShellBranch(
+                routes: [
+                  GoRoute(
+                    path: '/client/results',
+                    builder: (_, _) =>
+                        const SearchResultsScreen(initialFilters: _filters),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ],
+      );
+
+      await tester.pumpWidget(
+        _wrapWithRouter(
+          router: shellRouter,
+          overrides: [
+            searchRepositoryProvider.overrideWithValue(repository),
+            searchResultsCacheProvider.overrideWithValue(cache),
+            connectivityServiceProvider.overrideWithValue(connectivity),
+            categoriesProvider.overrideWith((ref) async => const []),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ConnectivityBanner), findsOneWidget);
+      expect(find.byType(OfflineBanner), findsOneWidget);
     },
   );
 }

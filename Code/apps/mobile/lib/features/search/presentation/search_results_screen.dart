@@ -8,7 +8,6 @@ import 'package:sanaya/core/i18n/translations.g.dart';
 import 'package:sanaya/core/theme/app_colors.dart';
 import 'package:sanaya/core/theme/app_spacing.dart';
 import 'package:sanaya/core/theme/app_text.dart';
-import 'package:sanaya/core/widgets/connectivity_banner.dart';
 import 'package:sanaya/core/widgets/empty_state.dart';
 import 'package:sanaya/core/widgets/error_state.dart';
 import 'package:sanaya/core/widgets/provider_card.dart';
@@ -99,7 +98,6 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
       ),
       body: Column(
         children: [
-          const ConnectivityBanner(),
           SearchFilterBar(
             filters: _currentFilters,
             onFiltersChanged: _onFiltersChanged,
