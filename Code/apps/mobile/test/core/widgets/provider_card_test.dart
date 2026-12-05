@@ -328,5 +328,45 @@ void main() {
         expect(find.text('AUTH_SCREEN'), findsOneWidget);
       },
     );
+
+    testWidgets(
+      'MOB-016 — n’affiche pas de séparateur "·" orphelin si locationLabel '
+      'ou categoryLabel est vide // régression #MOB-016',
+      (tester) async {
+        await tester.pumpWidget(
+          wrap(
+            const Column(
+              children: [
+                ProviderCard(
+                  providerId: 'p1',
+                  name: 'Karim Ben Salah',
+                  categoryLabel: 'Plomberie',
+                  locationLabel: '',
+                  rating: 4.8,
+                ),
+                ProviderCard(
+                  providerId: 'p2',
+                  name: 'Ali Trabelsi',
+                  categoryLabel: '',
+                  locationLabel: 'Sousse',
+                  rating: 4.5,
+                ),
+                ProviderCard(
+                  providerId: 'p3',
+                  name: 'Sami Gharbi',
+                  categoryLabel: '   ',
+                  locationLabel: '',
+                  rating: 4,
+                ),
+              ],
+            ),
+          ),
+        );
+
+        expect(find.text('Plomberie'), findsOneWidget);
+        expect(find.text('Sousse'), findsOneWidget);
+        expect(find.textContaining('·'), findsNothing);
+      },
+    );
   });
 }

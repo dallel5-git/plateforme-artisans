@@ -49,6 +49,7 @@ class ProviderCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final locale = Localizations.localeOf(context);
+    final subtitle = _subtitleFor(categoryLabel, locationLabel);
 
     // Material(transparency), pas de Material ambiant : même raison que
     // AppButton (design-system.html §4) — un MaterialApp ne fournit pas de
@@ -90,14 +91,16 @@ class ProviderCard extends StatelessWidget {
                         ],
                       ],
                     ),
-                    const SizedBox(height: AppSpacing.xxs),
-                    Text(
-                      '$categoryLabel · $locationLabel',
-                      style: AppText.small(
-                        locale,
-                      ).copyWith(color: colors.textSecondary),
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                    if (subtitle.isNotEmpty) ...[
+                      const SizedBox(height: AppSpacing.xxs),
+                      Text(
+                        subtitle,
+                        style: AppText.small(
+                          locale,
+                        ).copyWith(color: colors.textSecondary),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
                     const SizedBox(height: AppSpacing.sm),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -130,6 +133,13 @@ class ProviderCard extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  static String _subtitleFor(String categoryLabel, String locationLabel) {
+    return [
+      categoryLabel.trim(),
+      locationLabel.trim(),
+    ].where((part) => part.isNotEmpty).join(' · ');
   }
 
   static String _initialsOf(String name) {

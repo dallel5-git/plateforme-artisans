@@ -316,4 +316,57 @@ void main() {
       expect(find.text('Chauffe-eau'), findsOneWidget);
     },
   );
+
+  testWidgets(
+    'MOB-016 — carte résultat sans headline ni slogan n’affiche pas de '
+    'séparateur "·" orphelin // régression #MOB-016',
+    (tester) async {
+      final itemWithoutHeadline = V1ProvidersSearchGet200ResponseItemsInner(
+        (i) => i
+          ..id = 'p-no-headline'
+          ..slug = 'artisan-sans-slogan'
+          ..businessName = 'Artisan Sans Slogan'
+          ..headline = ''
+          ..isVerified = false
+          ..ratingAvg = 4.5
+          ..ratingCount = 3
+          ..completionScore = 70
+          ..availabilityStatus =
+              V1ProvidersSearchGet200ResponseItemsInnerAvailabilityStatusEnum
+                  .AVAILABLE
+          ..categories.add(
+            V1ProvidersSearchGet200ResponseItemsInnerCategoriesInner(
+              (c) => c
+                ..slug = 'plomberie'
+                ..nameFr = 'Plomberie'
+                ..nameAr = 'سباكة'
+                ..isPrimary = true,
+            ),
+          ),
+      );
+      when(() => repository.search(any())).thenAnswer(
+        (_) async => V1ProvidersSearchGet200Response(
+          (b) => b
+            ..nextCursor = ''
+            ..items.add(itemWithoutHeadline),
+        ),
+      );
+
+      await tester.pumpWidget(
+        _wrap(
+          const SearchResultsScreen(initialFilters: _filters),
+          overrides: [
+            searchRepositoryProvider.overrideWithValue(repository),
+            searchResultsCacheProvider.overrideWithValue(cache),
+            connectivityServiceProvider.overrideWithValue(connectivity),
+            categoriesProvider.overrideWith((ref) async => const []),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Plomberie'), findsOneWidget);
+      expect(find.textContaining('·'), findsNothing);
+    },
+  );
 }
