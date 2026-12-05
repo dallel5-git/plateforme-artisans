@@ -1,5 +1,7 @@
 import 'package:built_collection/built_collection.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -699,6 +701,99 @@ void main() {
       expect(find.text(t.onboarding.summaryTitle), findsWidgets);
       expect(find.text('Étape 5 sur 5'), findsOneWidget);
       expect(find.text(t.onboarding.summaryPublish), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'MOB-012 — la flèche retour de OnboardingScreen utilise '
+    'Icons.adaptive.arrow_back et se miroite en arabe (RTL) '
+    '// régression #MOB-012',
+    (tester) async {
+      final mockRepo = MockOnboardingRepository();
+      when(mockRepo.getMyProfile).thenAnswer((_) async => null);
+
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      try {
+        await _pumpTall(
+          tester,
+          ProviderScope(
+            overrides: [
+              onboardingRepositoryProvider.overrideWithValue(mockRepo),
+              categoriesProvider.overrideWith((ref) async => []),
+              governoratesProvider.overrideWith((ref) async => []),
+            ],
+            child: MaterialApp(
+              theme: buildTheme(
+                brightness: Brightness.light,
+                locale: const Locale('ar'),
+              ),
+              locale: const Locale('ar'),
+              supportedLocales: const [Locale('fr'), Locale('ar')],
+              localizationsDelegates: const [
+                GlobalMaterialLocalizations.delegate,
+                GlobalWidgetsLocalizations.delegate,
+                GlobalCupertinoLocalizations.delegate,
+              ],
+              home: const OnboardingScreen(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final iconFinder = find.descendant(
+          of: find.byType(AppBar),
+          matching: find.byType(Icon),
+        );
+        expect(iconFinder, findsOneWidget);
+
+        final iconWidget = tester.widget<Icon>(iconFinder);
+        expect(iconWidget.icon, Icons.adaptive.arrow_back);
+        expect(iconWidget.icon!.matchTextDirection, isTrue);
+
+        final iconContext = tester.element(iconFinder);
+        expect(Directionality.of(iconContext), TextDirection.rtl);
+
+        final rtlTransform = tester.widget<Transform>(
+          find.descendant(of: iconFinder, matching: find.byType(Transform)),
+        );
+        expect(rtlTransform.transform.storage[0], -1.0);
+
+        await _pumpTall(
+          tester,
+          ProviderScope(
+            overrides: [
+              onboardingRepositoryProvider.overrideWithValue(mockRepo),
+              categoriesProvider.overrideWith((ref) async => []),
+              governoratesProvider.overrideWith((ref) async => []),
+            ],
+            child: MaterialApp(
+              theme: buildTheme(
+                brightness: Brightness.light,
+                locale: const Locale('fr'),
+              ),
+              locale: const Locale('fr'),
+              supportedLocales: const [Locale('fr'), Locale('ar')],
+              localizationsDelegates: const [
+                GlobalMaterialLocalizations.delegate,
+                GlobalWidgetsLocalizations.delegate,
+                GlobalCupertinoLocalizations.delegate,
+              ],
+              home: const OnboardingScreen(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          Directionality.of(tester.element(iconFinder)),
+          TextDirection.ltr,
+        );
+        expect(
+          find.descendant(of: iconFinder, matching: find.byType(Transform)),
+          findsNothing,
+        );
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
     },
   );
 }

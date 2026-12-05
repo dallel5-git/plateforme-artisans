@@ -57,7 +57,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
           ? null
           : AppBar(
               leading: IconButton(
-                icon: const Icon(Icons.arrow_back),
+                icon: Icon(Icons.adaptive.arrow_back),
                 onPressed: notifier.backToPhone,
               ),
             ),

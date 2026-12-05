@@ -1,5 +1,7 @@
 import 'package:built_collection/built_collection.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -24,6 +26,7 @@ class _MockUser extends Mock implements V1AuthOtpVerifyPost200ResponseUser {}
 Widget _wrap({
   required AuthRepository authRepository,
   required AuthTokenStore authTokenStore,
+  Locale locale = const Locale('fr'),
 }) {
   return ProviderScope(
     overrides: [
@@ -33,9 +36,15 @@ Widget _wrap({
     child: MaterialApp(
       theme: buildTheme(
         brightness: Brightness.light,
-        locale: const Locale('fr'),
+        locale: locale,
       ),
-      locale: const Locale('fr'),
+      locale: locale,
+      supportedLocales: const [Locale('fr'), Locale('ar')],
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
       home: const AuthScreen(),
     ),
   );
@@ -168,6 +177,79 @@ void main() {
         findsOneWidget,
       );
       verifyZeroInteractions(authTokenStore);
+    },
+  );
+
+  testWidgets(
+    'MOB-012 — la flèche retour de AuthScreen utilise '
+    'Icons.adaptive.arrow_back et se miroite en arabe (RTL) '
+    '// régression #MOB-012',
+    (tester) async {
+      final authRepository = _MockAuthRepository();
+      final authTokenStore = _MockAuthTokenStore();
+      when(
+        () => authRepository.requestOtp('+21622123456'),
+      ).thenAnswer((_) async {});
+
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      try {
+        await tester.pumpWidget(
+          _wrap(
+            authRepository: authRepository,
+            authTokenStore: authTokenStore,
+            locale: const Locale('ar'),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.enterText(find.byType(TextField), '22123456');
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(t.auth.phoneCta));
+        await tester.pumpAndSettle();
+
+        final iconFinder = find.descendant(
+          of: find.byType(AppBar),
+          matching: find.byType(Icon),
+        );
+        expect(iconFinder, findsOneWidget);
+
+        final iconWidget = tester.widget<Icon>(iconFinder);
+        expect(iconWidget.icon, Icons.adaptive.arrow_back);
+        expect(iconWidget.icon!.matchTextDirection, isTrue);
+
+        final iconContext = tester.element(iconFinder);
+        expect(Directionality.of(iconContext), TextDirection.rtl);
+
+        final rtlTransform = tester.widget<Transform>(
+          find.descendant(of: iconFinder, matching: find.byType(Transform)),
+        );
+        expect(rtlTransform.transform.storage[0], -1.0);
+
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+        await tester.pumpWidget(
+          _wrap(
+            authRepository: authRepository,
+            authTokenStore: authTokenStore,
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextField), '22123456');
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(t.auth.phoneCta));
+        await tester.pumpAndSettle();
+
+        expect(
+          Directionality.of(tester.element(iconFinder)),
+          TextDirection.ltr,
+        );
+        expect(
+          find.descendant(of: iconFinder, matching: find.byType(Transform)),
+          findsNothing,
+        );
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
     },
   );
 }
