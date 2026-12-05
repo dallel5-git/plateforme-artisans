@@ -84,7 +84,7 @@ ThemeData buildTheme({
       contentTextStyle: AppText.body(
         locale,
       ).copyWith(color: colors.textInverse),
-      behavior: SnackBarBehavior.floating,
+      behavior: SnackBarBehavior.fixed,
     ),
     checkboxTheme: CheckboxThemeData(
       fillColor: WidgetStateProperty.resolveWith(

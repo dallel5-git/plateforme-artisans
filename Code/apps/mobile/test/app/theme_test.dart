@@ -4,6 +4,8 @@ import 'package:sanaya/app/theme.dart';
 import 'package:sanaya/core/theme/app_colors.dart';
 import 'package:sanaya/core/theme/app_text.dart';
 
+import '../support/overflow_guard.dart';
+
 void main() {
   /// FM-16a — les 15 paliers du `TextTheme` Material 3 doivent tous être
   /// renseignés par `buildTheme()`, avec la police correcte par locale
@@ -125,6 +127,68 @@ void main() {
           theme.checkboxTheme.checkColor?.resolve({}),
           colors.onAccent,
         );
+      },
+    );
+
+    test(
+      'MOB-014 — snackBarTheme configure behavior en fixed // régression #MOB-014',
+      () {
+        expect(theme.snackBarTheme.behavior, SnackBarBehavior.fixed);
+      },
+    );
+
+    testWidgets(
+      'MOB-014 — une SnackBar avec bottomNavigationBar sur petit écran '
+      'ne lève aucune erreur Floating SnackBar // régression #MOB-014',
+      (tester) async {
+        tester.view.physicalSize = const Size(360, 480);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        final errors = await captureFlutterErrors(() async {
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: theme,
+              home: Scaffold(
+                bottomNavigationBar: BottomNavigationBar(
+                  items: const [
+                    BottomNavigationBarItem(
+                      icon: Icon(Icons.home),
+                      label: 'Accueil',
+                    ),
+                    BottomNavigationBarItem(
+                      icon: Icon(Icons.person),
+                      label: 'Profil',
+                    ),
+                  ],
+                ),
+                body: Builder(
+                  builder: (context) => TextButton(
+                    onPressed: () {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Confirmation de test sur un petit écran mobile.',
+                          ),
+                        ),
+                      );
+                    },
+                    child: const Text('Afficher'),
+                  ),
+                ),
+              ),
+            ),
+          );
+
+          await tester.tap(find.text('Afficher'));
+          await tester.pumpAndSettle();
+        });
+
+        expect(errors, isEmpty);
+        expect(find.byType(SnackBar), findsOneWidget);
       },
     );
   });
